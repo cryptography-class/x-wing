@@ -9,7 +9,7 @@ use x25519_dalek::PublicKey;
 use crate::{CIPHERTEXT_SIZE, Error};
 
 /// The length of `ct_m`, 1088 bytes. It comes first in `ct`.
-const CT_M_SIZE: usize = 1088;
+pub(super) const CT_M_SIZE: usize = 1088;
 
 /// The length of `ct_x`, 32 bytes. It fills the rest of `ct`.
 const CT_X_SIZE: usize = CIPHERTEXT_SIZE - CT_M_SIZE;

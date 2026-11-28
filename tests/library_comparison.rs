@@ -14,6 +14,24 @@ fn random<const N: usize>() -> [u8; N] {
     bytes
 }
 
+// ---- DecapsulationKey::from_seed ----
+
+#[test]
+fn from_seed_matches_reference_crate_pk() {
+    for round in 0..ROUNDS {
+        let seed = random();
+        let dk = DecapsulationKey::from_seed(seed);
+        let pk_ref = x_wing_ref::DecapsulationKey::from(seed)
+            .encapsulation_key()
+            .to_bytes();
+        assert_eq!(
+            dk.encapsulation_key().as_bytes().as_slice(),
+            pk_ref.as_slice(),
+            "round {round}"
+        );
+    }
+}
+
 // ---- EncapsulationKey::encapsulate_derand ----
 
 #[cfg(feature = "hazmat")]
@@ -82,6 +100,22 @@ fn random_ciphertexts_decapsulate_to_reference_crate_secret() {
     for round in 0..ROUNDS {
         let seed = random();
         let ct_bytes = random::<CIPHERTEXT_SIZE>();
+
+        let ss = DecapsulationKey::from_seed(seed).decapsulate(&Ciphertext::from(ct_bytes));
+        let ss_ref = x_wing_ref::DecapsulationKey::from(seed)
+            .decapsulate(&x_wing_ref::Ciphertext::from(ct_bytes));
+
+        assert_eq!(ss.as_bytes().as_slice(), ss_ref.as_slice(), "round {round}");
+    }
+}
+
+#[test]
+fn all_zero_ct_x_decapsulates_to_reference_crate_secret() {
+    for round in 0..ROUNDS {
+        let seed = random();
+        let mut ct_bytes = random::<CIPHERTEXT_SIZE>();
+        // No all-zero check for X25519; the draft defines none, so both crates must accept it.
+        ct_bytes[CIPHERTEXT_SIZE - 32..].fill(0);
 
         let ss = DecapsulationKey::from_seed(seed).decapsulate(&Ciphertext::from(ct_bytes));
         let ss_ref = x_wing_ref::DecapsulationKey::from(seed)

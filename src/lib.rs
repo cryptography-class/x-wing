@@ -74,5 +74,3 @@ pub const SHARED_SECRET_SIZE: usize = 32;
 mod test_rng;
 #[cfg(test)]
 mod test_vectors;
-#[cfg(test)]
-mod tests;
