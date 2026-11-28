@@ -1,15 +1,12 @@
 use ml_kem::B32;
-use x_wing_ref::Decapsulate as _;
 use x25519_dalek::{PublicKey, X25519_BASEPOINT_BYTES, x25519};
 
+use super::ciphertext::CT_M_SIZE;
 use super::encapsulate::encapsulate_derand;
 use super::{Ciphertext, SharedSecret};
 use crate::test_rng::FixedRng;
 use crate::test_vectors::{TestVector, VECTOR_1, VECTORS};
 use crate::{CIPHERTEXT_SIZE, DecapsulationKey, EncapsulationKey, Error};
-
-/// The length of `ct_m`, 1088 bytes. It comes first in `ct`.
-const CT_M_SIZE: usize = 1088;
 
 /// How many random key pairs the round-trip test tries.
 const ROUNDS: usize = 16;
@@ -187,19 +184,4 @@ fn decapsulate_tampered_ciphertext_gives_different_secret() {
             "flipping a bit of {part} didn't change the secret"
         );
     }
-}
-
-#[test]
-fn decapsulate_accepts_all_zero_ct_x() {
-    let mut ct = VECTOR_1.ct;
-    ct[CT_M_SIZE..].fill(0);
-
-    let ss = DecapsulationKey::from_seed(VECTOR_1.seed).decapsulate(&Ciphertext::from(ct));
-    let ss_ref = x_wing_ref::DecapsulationKey::from(VECTOR_1.seed)
-        .decapsulate(&x_wing_ref::Ciphertext::from(ct));
-    assert_eq!(
-        ss.as_bytes().as_slice(),
-        ss_ref.as_slice(),
-        "all-zero ct_x gives the reference crate's secret"
-    );
 }

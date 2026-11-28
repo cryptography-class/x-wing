@@ -142,13 +142,6 @@ impl DecapsulationKey {
     }
 }
 
-impl From<[u8; DECAPSULATION_KEY_SIZE]> for DecapsulationKey {
-    /// Builds the key pair from the seed `sk`, as [`DecapsulationKey::from_seed`] does.
-    fn from(sk: [u8; DECAPSULATION_KEY_SIZE]) -> Self {
-        Self::from_seed(sk)
-    }
-}
-
 impl TryFrom<&[u8]> for DecapsulationKey {
     type Error = Error;
 

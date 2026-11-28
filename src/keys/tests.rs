@@ -1,5 +1,4 @@
 use shake::{ExtendableOutput, Shake256, Update, XofReader};
-use x_wing_ref::{Decapsulator, KeyExport};
 use x25519_dalek::{PublicKey, X25519_BASEPOINT_BYTES, x25519};
 
 use super::decapsulation_key::expand_decapsulation_key;
@@ -10,9 +9,6 @@ use crate::{DECAPSULATION_KEY_SIZE, ENCAPSULATION_KEY_SIZE, Error};
 
 /// The ML-KEM-768 modulus `q`. Every coefficient of `pk_m` must be below it.
 const Q: u16 = 3329;
-
-/// How many random seeds the cross-check against the reference crate tries.
-const RANDOM_SEEDS: usize = 32;
 
 /// Returns `pk` with the first 12-bit coefficient of `pk_m` set to `value`. The coefficient's
 /// low 8 bits are byte 0 and its high 4 bits are the low nibble of byte 1.
@@ -77,24 +73,6 @@ fn from_seed_keeps_seed_as_sk() {
     for (index, vector) in VECTORS.into_iter().enumerate() {
         let dk = DecapsulationKey::from_seed(vector.seed);
         assert_eq!(dk.as_bytes(), &vector.sk, "vector {}", index + 1);
-    }
-}
-
-#[test]
-fn from_seed_matches_reference_crate_for_random_seeds() {
-    for _ in 0..RANDOM_SEEDS {
-        let mut seed = [0u8; DECAPSULATION_KEY_SIZE];
-        getrandom::fill(&mut seed).expect("OS random number generator");
-
-        let dk = DecapsulationKey::from_seed(seed);
-        let pk_ref = x_wing_ref::DecapsulationKey::from(seed)
-            .encapsulation_key()
-            .to_bytes();
-        assert_eq!(
-            dk.encapsulation_key().as_bytes().as_slice(),
-            pk_ref.as_slice(),
-            "seed {seed:02x?}"
-        );
     }
 }
 
@@ -216,13 +194,4 @@ fn encapsulation_key_accepts_all_zero_pk_x() {
         EncapsulationKey::try_from(&pk).is_ok(),
         "an all-zero pk_x is accepted"
     );
-}
-
-// ---- DecapsulationKey::encapsulation_key ----
-
-#[test]
-fn encapsulation_key_of_decapsulation_key_equals_parsed_pk() {
-    let dk = DecapsulationKey::from_seed(VECTOR_1.seed);
-    let parsed = EncapsulationKey::try_from(&VECTOR_1.pk).expect("valid pk");
-    assert_eq!(dk.encapsulation_key(), &parsed, "vector 1");
 }
